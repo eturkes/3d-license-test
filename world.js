@@ -88,7 +88,9 @@ function polygon(parent, points, y, mat) {
 }
 function terrain(parent, data, asphalt) {
   const lawn = new T.MeshLambertMaterial({ map: groundTexture(true), side: T.DoubleSide });
-  const field = mesh(parent, new T.PlaneGeometry(1800, 1800), lawn, 160, -0.025, 140);
+  // Kilometre-wide triangles can win the depth test against the road 2.5 cm above
+  // them on software WebGL. Shorter triangles keep the pavement visible.
+  const field = mesh(parent, new T.PlaneGeometry(1800, 1800, 60, 60), lawn, 160, -0.025, 140);
   field.rotation.x = -PI / 2;
   const uv = field.geometry.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 300, uv.getY(i) * 300);
