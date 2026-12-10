@@ -28,12 +28,24 @@ export function checkDrives(canvas) {
       z1: Math.max(...zs),
     };
   });
+  // A driver waiting at red still sees the signal change; restart resets the cycle.
+  const [startX, startZ] = routes[0].points[0];
+  sim.reset({ x: startX, z: startZ, heading: 0 });
+  let lightUpdates = 0;
+  for (let second = 0; second < 42; second++) {
+    if (sim.step(1, { throttle: 0, brake: 0, steer: 0 })) lightUpdates++;
+  }
+  if (lightUpdates !== 6 || sim.getState().speed !== 0 || sim.getState().signalTime !== 42) {
+    throw Error('A stationary drive must render each phase transition');
+  }
   const results = [];
   for (const route of routes) {
     const nav = createNavigator(route),
       points = route.points;
     const [[x, z], [nx, nz]] = points;
     sim.reset({ x, z, heading: Math.atan2(nz - z, nx - x) });
+    if (sim.getState().signalTime !== 0)
+      throw Error('Course reset must reset the practice signal cycle');
     let index = 0;
     const visited = new Set();
     for (let frame = 0; frame < 60 * 60 * 40 && index < points.length - 1; frame++) {

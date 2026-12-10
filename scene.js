@@ -29,7 +29,8 @@ export function createScene(canvas, grounds) {
   sun.shadow.normalBias = 0.045;
   sun.shadow.bias = -0.00009;
   const sky = addSky(scene);
-  buildWorld(scene, grounds);
+  const updateSignals = buildWorld(scene, grounds);
+  let signalTime = 0;
   const drawCockpit = createCockpit(canvas);
   let reducedResolution = false,
     lastPaint = 0,
@@ -49,6 +50,8 @@ export function createScene(canvas, grounds) {
     slowFrames = 0;
     lastPaint = 0;
     vehicle.reset(pose);
+    signalTime = 0;
+    updateSignals(signalTime);
     onBridge = Math.abs(v.x - bridge.center(v.z)) < bridge.half && Math.abs(Math.sin(v.heading)) > 0.68;
     dirty = true;
   }
@@ -66,7 +69,9 @@ export function createScene(canvas, grounds) {
     });
   }
   function step(dt, input) {
-    const { x, z, steer } = v;
+    signalTime += Math.max(0, dt);
+    const lightChanged = updateSignals(signalTime);
+    const { x, z, steer, heading, speed } = v;
     vehicle.step(dt, input);
     if (blocked(v.x, v.z)) {
       // Slide along the boundary when the steering still has a valid component.
@@ -84,7 +89,10 @@ export function createScene(canvas, grounds) {
     else if (bridge.height(v.z) < 0.72 && within) onBridge = true;
     else if (onBridge)
       v.x = Math.max(center - bridge.half + 0.55, Math.min(center + bridge.half - 0.55, v.x));
-    if (v.x !== x || v.z !== z || v.steer !== steer) dirty = true;
+    const changed =
+      lightChanged || v.x !== x || v.z !== z || v.steer !== steer || v.heading !== heading || v.speed !== speed;
+    if (changed) dirty = true;
+    return changed;
   }
   function render() {
     const width = canvas.clientWidth,
@@ -125,5 +133,5 @@ export function createScene(canvas, grounds) {
     drawCockpit(v.steer, v.speed);
     dirty = false;
   }
-  return { reset, step, render, getState: () => ({ ...v }) };
+  return { reset, step, render, getState: () => ({ ...v, signalTime }) };
 }

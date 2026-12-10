@@ -1,5 +1,6 @@
 import * as T from './vendor/three/three.js';
 import { groundTexture, randomStream } from './scenery.js';
+import { signalAspect } from './signals.js';
 
 const PI = Math.PI,
   cube = new T.BoxGeometry(1, 1, 1),
@@ -346,7 +347,37 @@ function signFace(type, label = '') {
   return mat;
 }
 
-function trafficSignal(g, heading) {
+const lensColors = [
+  { aspect: 'green', on: '#37d7ac', off: '#294e48' },
+  { aspect: 'yellow', on: '#ffc247', off: '#534e39' },
+  { aspect: 'red', on: '#f04943', off: '#613d3b' }
+];
+
+// Opposite heads share lens materials, even after the static geometry is batched.
+function signalLenses() {
+  const materials = {};
+  const previous = {};
+  for (const axis of ['x', 'z']) {
+    materials[axis] = lensColors.map(({ off }) => new T.MeshBasicMaterial({ color: off }));
+  }
+  function update(seconds) {
+    let changed = false;
+    for (const axis of ['x', 'z']) {
+      const aspect = signalAspect(axis, seconds);
+      if (aspect === previous[axis]) continue;
+      previous[axis] = aspect;
+      lensColors.forEach((lamp, i) => {
+        materials[axis][i].color.set(lamp.aspect === aspect ? lamp.on : lamp.off);
+      });
+      changed = true;
+    }
+    return changed;
+  }
+  update(0);
+  return { materials, update };
+}
+
+function trafficSignal(g, lenses) {
   pole(g, -1.25, 2.35, 0, 0.075, 4.7, '#8c9492');
   box(g, -0.1, 4.52, 0, 2.4, 0.07, 0.08, '#929997');
   box(g, 0.57, 4.37, 0.03, 1.19, 0.42, 0.27, '#3d4747');
@@ -354,11 +385,7 @@ function trafficSignal(g, heading) {
     const lens = mesh(
       g,
       new T.CircleGeometry(0.142, 18),
-      new T.MeshBasicMaterial({
-        color: (Math.abs(Math.cos(heading)) > 0.5
-          ? ['#294e48', '#534e39', '#f04943']
-          : ['#37d7ac', '#534e39', '#613d3b'])[i]
-      }),
+      lenses[i],
       0.21 + i * 0.36,
       4.37,
       0.172
@@ -366,14 +393,15 @@ function trafficSignal(g, heading) {
     box(g, lens.position.x, 4.53, 0.22, 0.3, 0.045, 0.18, '#3c4443');
   }
 }
-function sign(parent, item) {
+function sign(parent, item, lenses) {
   const group = new T.Group();
   group.position.set(item.x, 0, item.z);
   group.rotation.y = item.heading ?? 0;
   parent.add(group);
   const type = item.type;
   if (type === 'signal') {
-    trafficSignal(group, item.heading);
+    // A face at zero rotation points along +Z. A quarter-turn faces X traffic.
+    trafficSignal(group, lenses[Math.abs(Math.cos(item.heading)) > 0.5 ? 'z' : 'x']);
     return;
   }
   if (type === 'rail' || type === 'rail-crossing') {
@@ -767,8 +795,10 @@ export function buildWorld(scene, data) {
   terrain(roads, data, asphalt);
   bridge(fixtures, data.scale, asphalt);
   for (const item of data.structures) structure(fixtures, item);
-  for (const item of data.signs) sign(fixtures, item);
+  const lenses = signalLenses();
+  for (const item of data.signs) sign(fixtures, item, lenses.materials);
   surroundings(fixtures, data.scale);
   batch(roads, scene, false);
   batch(fixtures, scene, true);
+  return lenses.update;
 }

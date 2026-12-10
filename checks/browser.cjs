@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PW_CORE || 'playwright-core');
 
 (async () => {
+  await import('./coaching.mjs');
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
@@ -18,9 +19,30 @@ const { chromium } = require(process.env.PW_CORE || 'playwright-core');
     await page.waitForFunction(
       () => document.querySelector('#cue-caption').textContent === 'Route section'
     );
+    const guidance = page.locator('#guidance-hud');
+    const toggle = page.getByRole('button', { name: 'Guidance', exact: true });
+    await guidance.waitFor();
+    assert.match(await guidance.innerText(), /departure bay/i);
+    await toggle.click();
+    assert.ok(!(await guidance.isVisible()));
+    await toggle.click();
+    assert.ok(await guidance.isVisible());
+    const lamp = page.locator('#active-indicator');
+    for (const [key, side] of [
+      ['e', 'right'],
+      ['q', 'left'],
+    ]) {
+      await page.keyboard.press(key);
+      assert.equal(await lamp.getAttribute('aria-label'), side + ' turn signal on');
+    }
+    await page.keyboard.press('q');
+    assert.ok(!(await lamp.isVisible()));
     for (const course of ['B', 'C', 'A']) {
+      await page.keyboard.press('e');
       await page.getByRole('button', { name: 'Course ' + course, exact: true }).click();
       assert.equal(await page.locator('#map-id').textContent(), course);
+      assert.ok(!(await lamp.isVisible()), 'course selection resets indicators');
+      assert.match(await guidance.innerText(), /departure bay/i);
       assert.equal(await page.locator('#speed-value').textContent(), '0');
       await page.getByRole('button', { name: 'Course notes' }).click();
       assert.equal(await page.locator('#notes-course').textContent(), 'Course ' + course);

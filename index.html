@@ -50,6 +50,31 @@
         <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
       </symbol>
       <symbol id="ic-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></symbol>
+      <symbol id="guide-straight" viewBox="0 0 48 48">
+        <path d="M24 40V8m-13 13L24 8l13 13" />
+      </symbol>
+      <symbol id="guide-turn" viewBox="0 0 48 48">
+        <path d="M10 40V26a9 9 0 0 1 9-9h20M29 7l10 10-10 10" />
+      </symbol>
+      <symbol id="guide-lane" viewBox="0 0 48 48">
+        <path d="M10 41v-7c0-11 22-9 22-20V7M22 17 32 7l10 10" />
+      </symbol>
+      <symbol id="guide-bend" viewBox="0 0 48 48">
+        <path d="M11 41c0-14 5-20 24-31M22 9l15-1-1 15" />
+      </symbol>
+      <symbol id="guide-stop" viewBox="0 0 48 48">
+        <path d="M8 6h32M24 42V17M14 27l10-10 10 10" />
+      </symbol>
+      <symbol id="guide-rail" viewBox="0 0 48 48">
+        <path d="m19 7-8 34M29 7l8 34M17 15h14M15 24h18M13 34h22" />
+      </symbol>
+      <symbol id="guide-rejoin" viewBox="0 0 48 48">
+        <path d="M36 17c0 8-12 21-12 21S12 25 12 17a12 12 0 1 1 24 0Z" />
+        <circle cx="24" cy="17" r="3" />
+      </symbol>
+      <symbol id="guide-finish" viewBox="0 0 48 48">
+        <path d="M10 41V8m1 1c10-7 16 6 27-1v18c-11 7-17-6-27 1" />
+      </symbol>
     </svg>
     <header class="topbar">
       <div class="bar-inner">
@@ -117,6 +142,7 @@
           </aside>
           <div class="speed" aria-label="Speed">
             <output id="speed-value">0</output><span>km/h</span>
+            <span id="active-indicator" role="status" hidden></span>
           </div>
           <div class="overlay" id="pause-layer" hidden>
             <button id="resume">
@@ -125,6 +151,18 @@
           </div>
           <div class="failure" id="failure" role="alert" hidden></div>
         </div>
+        <section id="guidance-hud" aria-label="Driving guidance" hidden>
+          <svg id="guidance-icon" aria-hidden="true" viewBox="0 0 48 48">
+            <use href="#guide-straight" />
+          </svg>
+          <div class="guidance-copy">
+            <div class="guidance-head">
+              <strong id="guidance-title"></strong>
+              <span id="guidance-distance" hidden></span>
+            </div>
+            <p id="guidance-advice"></p>
+          </div>
+        </section>
         <div class="console-bar">
           <div class="next">
             <span class="flag-icon"
@@ -140,6 +178,16 @@
             <progress id="route-progress" max="100" value="0"></progress>
           </div>
           <div class="drive-actions">
+            <button
+              id="toggle-guidance"
+              class="light-btn"
+              type="button"
+              aria-pressed="true"
+              aria-controls="guidance-hud"
+              title="Hide driving guidance"
+            >
+              <svg aria-hidden="true"><use href="#guide-turn" /></svg><span>Guidance</span>
+            </button>
             <button id="restart" class="light-btn">
               <svg><use href="#ic-reset" /></svg>Restart</button
             ><button id="pause" class="dark-btn">
@@ -164,6 +212,9 @@
         <div class="key-group">
           <span><kbd>P</kbd></span> Pause
         </div>
+        <div class="key-group" title="Press the same signal key again to cancel.">
+          <span><kbd>Q</kbd> <kbd>E</kbd></span> Signal left / right
+        </div>
       </section>
     </main>
     <dialog id="course-notes">
@@ -185,7 +236,8 @@
             target="_blank"
             rel="noreferrer"
             >published A, B, and C diagrams</a
-          >. The highlighted arrows on the map show the next stretch to drive.
+          >. The map follows the route. Windshield arrows and driving tips are practice cues, not
+          official test instructions.
         </p>
         <p>
           Buildings, signs and road markings use

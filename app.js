@@ -1,5 +1,8 @@
 import { createNavigator } from './navigation.js';
 import { createMap } from './minimap.js';
+import { createCoach } from './coaching.js';
+import { createGuidanceHUD } from './guidance-hud.js';
+import { courseEvents } from './data/maneuvers.js';
 
 const $ = (id) => document.getElementById(id);
 const icon = (name) => '<svg aria-hidden="true"><use href="#ic-' + name + '"/></svg>';
@@ -11,6 +14,7 @@ async function start() {
   ]);
   const sim = createScene($('world'), grounds);
   const map = createMap($('map-canvas'), grounds);
+  const guidance = createGuidanceHUD();
   const pickers = [...document.querySelectorAll('[data-course]')];
   const held = new Set();
   const controls = {
@@ -24,6 +28,8 @@ async function start() {
   const caps = new Map([...document.querySelectorAll('kbd')].map((el) => [el.textContent, el]));
   const symbols = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
   let nav,
+    coach,
+    indicator = null,
     paused = false,
     started = false,
     completed = false,
@@ -43,9 +49,19 @@ async function start() {
     $('drive-status').textContent = value ? 'Paused' : 'Driver’s seat';
     if (value && !$('course-notes').open) $('resume').focus({ preventScroll: true });
   }
+  function setIndicator(side) {
+    indicator = side;
+    const lamp = $('active-indicator');
+    lamp.hidden = !side;
+    lamp.textContent = !side ? '' : side === 'left' ? '←' : '→';
+    lamp.setAttribute('aria-label', side ? side + ' turn signal on' : 'Turn signal off');
+    dirty = true;
+  }
   function choose(id) {
     const route = routes.find((r) => r.id === id);
     nav = createNavigator(route);
+    coach = createCoach(nav, courseEvents(nav));
+    setIndicator(null);
     const [[x, z], [nx, nz]] = route.points;
     sim.reset({ x, z, heading: Math.atan2(nz - z, nx - x) });
     started = false;
@@ -70,6 +86,7 @@ async function start() {
     const speed = Math.round(s.speed * 3.6);
     if ($('speed-value').value !== String(speed)) $('speed-value').value = String(speed);
     if (nav.atFinish(s)) completed = true;
+    guidance.draw(coach.read(s, indicator, completed), paused);
     const pct = completed ? 100 : Math.min(99, Math.floor((100 * nav.distance) / nav.length));
     $('progress-number').value = pct + '%';
     $('route-progress').value = pct;
@@ -123,6 +140,14 @@ async function start() {
       if (!e.repeat) setPause(!paused);
       return;
     }
+    if (e.code === 'KeyQ' || e.code === 'KeyE') {
+      e.preventDefault();
+      if (!paused && !e.repeat) {
+        const side = e.code === 'KeyQ' ? 'left' : 'right';
+        setIndicator(indicator === side ? null : side);
+      }
+      return;
+    }
     if (!keys.has(e.code)) return;
     e.preventDefault();
     if (paused) return;
@@ -152,8 +177,7 @@ async function start() {
     const throttle = pressed(controls.accelerate);
     const brake = pressed(controls.brake);
     const steer = pressed(controls.right) - pressed(controls.left);
-    if (!paused && (throttle || brake || steer || sim.getState().speed || sim.getState().steer)) {
-      sim.step(dt, { throttle, brake, steer });
+    if (!paused && sim.step(dt, { throttle, brake, steer })) {
       nav.update(sim.getState());
       started ||= !!throttle;
       dirty = true;

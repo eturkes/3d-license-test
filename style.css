@@ -175,6 +175,8 @@ main {
   box-shadow: 0 1px 3px #132f2226;
 }
 .console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   background: #fcfdf8;
   border: 1px solid #bec9bd;
   border-radius: 15px;
@@ -182,6 +184,7 @@ main {
   box-shadow: 0 4px 13px #233b2a09;
 }
 .viewport {
+  grid-area: 1 / 1;
   isolation: isolate;
   position: relative;
   height: clamp(330px, calc(100svh - 323px), 740px);
@@ -322,6 +325,112 @@ main {
   font-size: 12px;
   font-weight: 600;
   color: #d9e2d9;
+}
+.speed #active-indicator {
+  color: #c9f49c;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 800;
+  align-self: center;
+}
+#guidance-hud {
+  --guide-accent: #d4f7ad;
+  grid-area: 1 / 1;
+  place-self: start center;
+  position: relative;
+  z-index: 1;
+  margin-top: 14px;
+  width: min(40%, 380px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+#guidance-hud[data-tone='caution'] {
+  --guide-accent: #ffdc8f;
+}
+#guidance-hud[data-tone='stop'] {
+  --guide-accent: #ffb8a2;
+}
+#guidance-icon {
+  width: clamp(50px, 5vw, 70px);
+  height: clamp(50px, 5vw, 70px);
+  color: var(--guide-accent);
+  stroke-width: 6;
+  filter: drop-shadow(0 1px 1px #10271e) drop-shadow(0 0 3px #10271edb);
+}
+#guidance-icon.mirrored {
+  transform: scaleX(-1);
+}
+.guidance-copy {
+  min-width: 0;
+  padding: 8px 13px 9px;
+  border: 1px solid #d9ead63d;
+  border-radius: 9px;
+  color: #fbfcf5;
+  background: #152c26ed;
+  box-shadow: 0 2px 8px #0b1c1a35;
+  text-align: center;
+}
+.guidance-head {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: baseline;
+}
+#guidance-title {
+  font-size: clamp(16px, 1.45vw, 21px);
+  line-height: 1.15;
+  letter-spacing: -.02em;
+}
+#guidance-distance {
+  color: var(--guide-accent);
+  font: 600 17px/1 'Barlow Semi Condensed', sans-serif;
+  white-space: nowrap;
+}
+#guidance-advice {
+  margin: 4px 0 0;
+  color: #e3eadd;
+  font-size: 13px;
+  line-height: 1.35;
+}
+#guidance-advice:empty {
+  display: none;
+}
+#toggle-guidance[aria-pressed='true'] {
+  border-color: #bacdb4;
+  background: #e9f0e4;
+  color: var(--green);
+}
+#toggle-guidance svg {
+  stroke-width: 4;
+}
+/* The expanded map owns the windshield. Dock the cue directly below it. */
+.console:has(.map-card.expanded) #guidance-hud {
+  grid-area: 2 / 1;
+  place-self: stretch;
+  width: auto;
+  margin: 0;
+  padding: 6px 14px;
+  flex-direction: row;
+  justify-content: center;
+  gap: 9px;
+  background: #152c26;
+}
+.console:has(.map-card.expanded) #guidance-icon {
+  width: 40px;
+  height: 40px;
+}
+.console:has(.map-card.expanded) .guidance-copy {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  text-align: left;
+}
+.console:has(.map-card.expanded) .guidance-head {
+  justify-content: start;
 }
 .overlay,
 .failure {
@@ -543,6 +652,13 @@ dialog::backdrop {
     height: min(calc(100svh - 340px), 740px);
   }
 }
+@media (max-width: 860px) {
+  #guidance-hud {
+    align-self: end;
+    margin: 0 0 12px;
+    width: min(58%, 350px);
+  }
+}
 @media (max-width: 780px) {
   .bar-inner {
     height: 56px;
@@ -588,6 +704,24 @@ dialog::backdrop {
   }
 }
 @media (max-width: 580px) {
+  #guidance-hud {
+    margin-bottom: 55px;
+    width: calc(100% - 32px);
+  }
+  #guidance-icon {
+    width: 44px;
+    height: 44px;
+  }
+  #guidance-advice {
+    font-size: 12px;
+  }
+  #toggle-guidance span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .bar-inner,
   main {
     padding-inline: 12px;
