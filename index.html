@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#153e36" />
+    <title>Teine Drive · Course practice</title>
+    <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="ic-pin" viewBox="0 0 24 24">
+        <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
+        <circle cx="12" cy="10" r="2.6" />
+      </symbol>
+      <symbol id="ic-book" viewBox="0 0 24 24">
+        <path d="M12 6c-3-2-7-2-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14" />
+      </symbol>
+      <symbol id="ic-map" viewBox="0 0 24 24">
+        <path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3Zm6-3v15m8-12v15" />
+      </symbol>
+      <symbol id="ic-expand" viewBox="0 0 24 24">
+        <path d="M14 4h6v6M20 4l-6 6M4 14v6h6m-6 0 6-6" />
+      </symbol>
+      <symbol id="ic-shrink" viewBox="0 0 24 24">
+        <path d="M20 10h-6V4m0 6 6-6M10 20v-6H4m6 0-6 6" />
+      </symbol>
+      <symbol id="ic-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3" /></symbol>
+      <symbol id="ic-play" viewBox="0 0 24 24">
+        <path d="m7 4 13 8-13 8Z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="ic-reset" viewBox="0 0 24 24"><path d="M4 4v6h6m-6 0a8 8 0 1 1 1 8" /></symbol>
+      <symbol id="ic-wheel" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="2" />
+        <path d="M3 10l7 2m11-2-7 2m-2 2v7" />
+      </symbol>
+      <symbol id="ic-keys" viewBox="0 0 24 24">
+        <rect x="1.5" y="5" width="21" height="14" rx="2" />
+        <path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1m-11 4h10" />
+      </symbol>
+      <symbol id="ic-flag" viewBox="0 0 24 24">
+        <path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0" />
+      </symbol>
+      <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" /></symbol>
+      <symbol id="ic-locate" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="7" />
+        <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+        <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="ic-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></symbol>
+    </svg>
+    <header class="topbar">
+      <div class="bar-inner">
+        <div class="brand">
+          <img src="assets/mark.svg" alt="" /><span>Teine <strong>Drive</strong></span>
+        </div>
+        <div class="top-actions">
+          <span class="location"
+            ><svg><use href="#ic-pin" /></svg> Teine-ku, Sapporo</span
+          ><button id="notes" class="text-btn">
+            <svg><use href="#ic-book" /></svg> Course notes
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <h1>Course practice</h1>
+          <p>Sapporo Driver’s License Examination Center</p>
+        </div>
+        <div class="courses" role="group" aria-label="Select a practice course">
+          <button data-course="A" aria-pressed="true">Course A</button>
+          <button data-course="B" aria-pressed="false">Course B</button>
+          <button data-course="C" aria-pressed="false">Course C</button>
+        </div>
+      </div>
+      <section class="console" aria-label="Driving simulator">
+        <div class="viewport">
+          <canvas id="world" aria-label="First-person view from the driver's seat"></canvas>
+          <div class="view-badge"><i></i><span id="drive-status">Driver’s seat</span></div>
+          <aside class="map-card" aria-label="Live course map">
+            <div class="map-title">
+              <h2>
+                <svg><use href="#ic-map" /></svg> Course map
+              </h2>
+              <div class="map-tools">
+                <button
+                  id="follow-car"
+                  class="icon-btn"
+                  aria-label="Zoom to car"
+                  title="Zoom to car"
+                  aria-pressed="false"
+                >
+                  <svg><use href="#ic-locate" /></svg></button
+                ><button
+                  id="expand-map"
+                  class="icon-btn"
+                  aria-label="Enlarge map"
+                  title="Enlarge map"
+                  aria-pressed="false"
+                >
+                  <svg><use href="#ic-expand" /></svg>
+                </button>
+              </div>
+            </div>
+            <canvas
+              id="map-canvas"
+              aria-label="Selected route, next section, and current car position"
+            ></canvas>
+            <div class="legend">
+              <span><i class="route-line"></i>Route <b id="map-id">A</b></span
+              ><span><i class="vehicle-arrow"></i>Your car</span>
+            </div>
+          </aside>
+          <div class="speed" aria-label="Speed">
+            <output id="speed-value">0</output><span>km/h</span>
+          </div>
+          <div class="overlay" id="pause-layer" hidden>
+            <button id="resume">
+              <svg><use href="#ic-play" /></svg>Resume drive
+            </button>
+          </div>
+          <div class="failure" id="failure" role="alert" hidden></div>
+        </div>
+        <div class="console-bar">
+          <div class="next">
+            <span class="flag-icon"
+              ><svg><use href="#ic-flag" /></svg
+            ></span>
+            <div>
+              <span class="micro" id="cue-caption">Up next</span
+              ><strong id="next-label">Departure bay</strong>
+            </div>
+          </div>
+          <div class="route-progress">
+            <div><span>Route progress</span><output id="progress-number">0%</output></div>
+            <progress id="route-progress" max="100" value="0"></progress>
+          </div>
+          <div class="drive-actions">
+            <button id="restart" class="light-btn">
+              <svg><use href="#ic-reset" /></svg>Restart</button
+            ><button id="pause" class="dark-btn">
+              <svg><use href="#ic-pause" /></svg><span>Pause</span>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section class="control-guide" aria-label="Driving controls">
+        <h2>
+          <svg><use href="#ic-keys" /></svg> Controls
+        </h2>
+        <div class="key-group">
+          <span><kbd>W</kbd> <kbd>↑</kbd></span> Accelerate
+        </div>
+        <div class="key-group">
+          <span><kbd>S</kbd> <kbd>↓</kbd></span> Brake
+        </div>
+        <div class="key-group">
+          <span><kbd>A</kbd> <kbd>D</kbd><b class="or">/</b><kbd>←</kbd> <kbd>→</kbd></span> Steer
+        </div>
+        <div class="key-group">
+          <span><kbd>P</kbd></span> Pause
+        </div>
+      </section>
+    </main>
+    <dialog id="course-notes">
+      <div class="dialog-head">
+        <h2>Course notes</h2>
+        <button class="icon-btn" id="close-notes" aria-label="Close course notes">
+          <svg><use href="#ic-close" /></svg>
+        </button>
+      </div>
+      <div class="notes-body">
+        <h3 id="notes-course">Course A</h3>
+        <ol id="itinerary"></ol>
+        <h3>About the reconstruction</h3>
+        <p>
+          These are the ordinary-car foreign-license conversion courses (外免切替) at Teine. The route
+          and road shapes follow the
+          <a
+            href="https://japandl.com/en/blog/sapporo-driving-test-route-map-2026"
+            target="_blank"
+            rel="noreferrer"
+            >published A, B, and C diagrams</a
+          >. The highlighted arrows on the map show the next stretch to drive.
+        </p>
+        <p>
+          Buildings, signs and road markings use
+          <a
+            href="https://www.ippatsumenkyo.com/sapporountenmenkyosikenjou/"
+            target="_blank"
+            rel="noreferrer"
+            >site photos and an annotated plan</a
+          >, plus
+          <a href="https://www.youtube.com/watch?v=gsBjwe66No8" target="_blank" rel="noreferrer"
+            >driving footage</a
+          >. Positions and dimensions are approximate. The diagrams do not confirm every sign or the
+          current exam setup.
+        </p>
+      </div>
+    </dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

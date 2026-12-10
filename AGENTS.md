@@ -67,3 +67,9 @@
 - Start with task-relevant tracked source/config/docs + `git status`; add `.git/`, generated/vendor/dependency/cache/build/data/log/artifact trees when task-serving. Derive paths from ignore files, manifests + tool config; heavy artifacts → metadata, compact summaries, targeted queries or runtime indirection.
 - Quiet reporters + bounded output: `--stat`/`--name-only`, counts/filenames + tool-side filters; bulk output → redirect + read a slice; `set -o pipefail` or `${PIPESTATUS[0]}` keeps runner status through pipes.
 - Quote YAML frontmatter scalars beginning with indicator characters (`[ { } ] , & * ! | > % @ # :`, backtick, double quote); validate ad-hoc frontmatter with a quick parse.
+
+## Teine Drive
+
+- Runtime = static browser ES modules + vendored Three.js; launch = `./play` (Python standard library, loopback). No build or network needed to play.
+- Geometry = Course A diagram coordinates × `grounds.scale` → world metres [X,Z]; heading = radians from +X toward +Z. Routes, scene and map share that frame. A/B/C = foreign-license conversion; provisional-license sources establish landmarks only.
+- Verification → README “Verification”: `checks/browser.cjs` = UI smoke + ordered drive with all four tires on pavement; `checks/compare_sheets.py` = source-photo registration and trace overlays.
