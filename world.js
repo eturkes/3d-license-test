@@ -377,8 +377,44 @@ function signalLenses() {
   return { materials, update };
 }
 
+// Post offsets are shared with groundFixtures, which checks/fixtures.mjs holds off the lanes.
+const SIGNAL_POST = -1.25;
+function rodOffsets(w) {
+  const xs = [];
+  for (let x = -w / 2 + 0.18; x < w / 2; x += 0.31) xs.push(x);
+  return xs;
+}
+function canopyPosts(w, l) {
+  const posts = [];
+  for (let z = -l / 2 + 0.8; z <= l / 2; z += 5.5) for (const x of [-w / 2 + 0.25, w / 2 - 0.25]) posts.push([x, z]);
+  return posts;
+}
+function placed(item, lx, lz = 0) {
+  const c = Math.cos(item.heading ?? 0),
+    s = Math.sin(item.heading ?? 0);
+  return [item.x + lx * c + lz * s, item.z - lx * s + lz * c];
+}
+// Ground-level fixtures in world metres. Posts need footing; rods hang to 0.17 m above the road.
+export function groundFixtures(data) {
+  const fixtures = data.signs.map((item) => ({
+    kind: item.type,
+    post: true,
+    at: placed(item, item.type === 'signal' ? SIGNAL_POST : 0)
+  }));
+  for (const item of data.structures) {
+    if (item.type === 'lamp') fixtures.push({ kind: 'lamp', post: true, at: [item.x, item.z] });
+    if (item.type === 'canopy')
+      for (const [x, z] of canopyPosts(item.width, item.length))
+        fixtures.push({ kind: 'canopy', post: true, at: placed(item, x, z) });
+    if (item.type !== 'clearance') continue;
+    fixtures.push({ kind: 'clearance', post: true, at: placed(item, -item.width / 2) });
+    for (const x of rodOffsets(item.width)) fixtures.push({ kind: 'rod', post: false, at: placed(item, x) });
+  }
+  return fixtures;
+}
+
 function trafficSignal(g, lenses) {
-  pole(g, -1.25, 2.35, 0, 0.075, 4.7, '#8c9492');
+  pole(g, SIGNAL_POST, 2.35, 0, 0.075, 4.7, '#8c9492');
   box(g, -0.1, 4.52, 0, 2.4, 0.07, 0.08, '#929997');
   box(g, 0.57, 4.37, 0.03, 1.19, 0.42, 0.27, '#3d4747');
   for (let i = 0; i < 3; i++) {
@@ -487,9 +523,9 @@ function structure(parent, item) {
   }
   if (type === 'canopy') {
     box(g, h * 0.02, h, 0, w, 0.23, l, '#b5bbba');
-    for (let z = -l / 2 + 0.8; z <= l / 2; z += 5.5) {
-      for (const x of [-w / 2 + 0.25, w / 2 - 0.25]) pole(g, x, h / 2, z, 0.115, h, '#d1cfbd');
-      box(g, 0, h - 0.2, z, w, 0.24, 0.14, '#596361');
+    for (const [x, z] of canopyPosts(w, l)) {
+      pole(g, x, h / 2, z, 0.115, h, '#d1cfbd');
+      if (x < 0) box(g, 0, h - 0.2, z, w, 0.24, 0.14, '#596361');
     }
     for (let x = -w / 2 + 0.3; x < w / 2; x += 1.5) box(g, x, h - 0.15, 0, 0.09, 0.16, l, '#677170');
     box(g, -w / 2 + 0.54, 0.11, 0, 1.08, 0.22, l, '#b3b1a0');
@@ -509,13 +545,14 @@ function structure(parent, item) {
       box(g, -w / 2 + 0.35, 0.42, z, 0.11, 0.4, 0.15, '#596461');
     }
     for (let x = -w / 2 + 0.4; x < w / 2; x += 0.52) box(g, x, h - 0.133, 0, 0.07, 0.058, l, '#9a9f98');
-    for (const x of [-w / 2 + 4.15, 0.35, w / 2 - 1.0]) box(g, x, 0.013, 0, 0.11, 0.024, l, '#dbdace');
+    // The boarding line sits 5 m in from the canopy edge, leaving a 2.9 m bay beside the curb line.
+    for (const x of [-w / 2 + 5.0, 0.35, w / 2 - 1.0]) box(g, x, 0.013, 0, 0.11, 0.024, l, '#dbdace');
     return;
   }
   if (type === 'clearance') {
     pole(g, -w / 2, h / 2, 0, 0.035, h, '#929e97');
     box(g, 0, h, 0, w, 0.062, 0.065, '#707e76');
-    for (let x = -w / 2 + 0.18; x < w / 2; x += 0.31) pole(g, x, h * 0.54, 0, 0.016, h * 0.9, '#ceaa43');
+    for (const x of rodOffsets(w)) pole(g, x, h * 0.54, 0, 0.016, h * 0.9, '#ceaa43');
     return;
   }
   if (type === 'tower') {
@@ -587,6 +624,10 @@ function bridge(parent, scale, asphalt) {
     top = [],
     sides = [],
     paintLine = [];
+  // Rails begin where the deck clears 0.5 m: courses B and C turn off across the low ramp foot.
+  const railFrom = zStart + ((topStart - zStart) * 0.5) / 4.35,
+    railTo = zEnd - ((zEnd - topEnd) * 0.5) / 4.35,
+    railed = (z) => Math.min(railTo, Math.max(railFrom, z));
   for (let i = 1; i < stations.length; i++) {
     const a = stations[i - 1],
       b = stations[i],
@@ -643,10 +684,14 @@ function bridge(parent, scale, asphalt) {
         b
       );
       // A continuous steel guardrail and its posts make the crest legible from below.
-      beam(parent, [s0, ya + 0.88, a], [s1, yb + 0.88, b], 0.067, '#aab2ad');
-      beam(parent, [s0, ya + 0.41, a], [s1, yb + 0.41, b], 0.044, '#a2aaa5');
+      const ra = railed(a),
+        rb = railed(b),
+        r0 = center(ra) + side * half,
+        r1 = center(rb) + side * half;
+      beam(parent, [r0, height(ra) + 0.919, ra], [r1, height(rb) + 0.919, rb], 0.067, '#aab2ad');
+      beam(parent, [r0, height(ra) + 0.449, ra], [r1, height(rb) + 0.449, rb], 0.044, '#a2aaa5');
     }
-    for (let z = a; z < b; z += 4.1)
+    for (let z = railed(a); z < railed(b); z += 4.1)
       for (const s of [-1, 1])
         pole(parent, center(z) + s * half, height(z) + 0.46, z, 0.069, 0.92, '#929b94');
   }
@@ -734,20 +779,8 @@ function surroundings(parent, s) {
   for (let i = 0; i < 80; i++) tree((40 + rng() * 1440) * s, (1048 + rng() * 100) * s);
   for (let i = 0; i < 37; i++) tree((1410 + rng() * 100) * s, (330 + rng() * 760) * s);
   for (let i = 0; i < 60; i++) tree((239 + rng() * 1050) * s, (68 + rng() * 74) * s, 0.92);
-  for (let i = 0; i < 19; i++) tree((-205 + rng() * 120) * s, (40 + rng() * 1150) * s, 0.86);
-  // Rows of paired curved luminaires on the islands and along the long straights.
-  for (const [x, z] of [
-    [380, 485],
-    [710, 476],
-    [1090, 468],
-    [388, 976],
-    [690, 970],
-    [1095, 963],
-    [710, 724],
-    [359, 732],
-    [1140, 718]
-  ])
-    lamp(parent, x * s, z * s);
+  // The band stops at x = -125, west of the garage apron edge (x ≈ -120): no tree on its asphalt.
+  for (let i = 0; i < 19; i++) tree((-205 + rng() * 80) * s, (40 + rng() * 1150) * s, 0.86);
 }
 
 // Merge static meshes sharing a material. Even the forest and roof frames take one draw per finish.

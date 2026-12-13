@@ -4,6 +4,7 @@ const { chromium } = require(process.env.PW_CORE || 'playwright-core');
 
 (async () => {
   await import('./coaching.mjs');
+  await import('./fixtures.mjs');
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],

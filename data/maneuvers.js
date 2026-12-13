@@ -72,8 +72,8 @@ const drive = {
     turn('left', 'Turn left onto the railway approach', [935,477], [905,441]),
     halt('rail', 'Stop before the railway crossing', [786,443]),
     turn('left', 'Turn left into the grounds', [646,446], [617,485]),
-    signalFromTop(622),
-    turn('right', 'Turn right at the signal', [622,691], [582,738], { approachLane:'right' }),
+    signalFromTop(634),
+    turn('right', 'Turn right at the signal', [634,683], [578,741], { approachLane:'right' }),
     ...outerExit, ...obstacle, ...home,
   ],
   B: [

@@ -116,14 +116,14 @@ for (const [cx,cy] of [[365,743],[365,754],[415,741],[415,754],[1080,696],[1080,
 }
 for (const x of [763,769]) paint([[x,419],[x+1,455]], 0.12, undefined, '#b9bab6');
 // Line parallel to the departure curb, visible in the platform photographs.
-paint([[115,524],[121,674]], 0.15);
+paint([[115,524],[123.5,674]], 0.15);
 
 const signs = [];
 function sign(type, x, z, degrees, label) {
   signs.push({type, x: x * scale, z: z * scale, heading: degrees * Math.PI / 180, label});
 }
 // Positions are read from the marked site plan, not from general Japanese traffic rules.
-sign('stop',558,541,0);           // Northbound arterial exit.
+sign('stop',551,544,0);           // Northbound arterial exit.
 sign('stop',686,921,180);         // Southbound arterial exit.
 sign('stop',289,766,90);          // Westbound arterial exit.
 sign('stop',965,413,180);         // Auxiliary course exit.
@@ -131,16 +131,18 @@ sign('crossing',282,699,-90);
 sign('crossing',289,765,90);
 sign('crossing',1196,690,-90);
 sign('crossing',1206,755,90);
+// Origins sit 1.25 m from each pole (SIGNAL_POST), so every pole lands on its corner island.
 sign('signal',552,694,-90);
-sign('signal',681,690,0);
+sign('signal',690,685,0);
 sign('signal',691,762,90);
-sign('signal',572,767,180);
+sign('signal',561,772,180);
 sign('speed',383,460,-90,'40');
 sign('speed',508,459,-90,'40');
-sign('speed',388,976,90,'50');
-sign('speed',687,974,90,'50');
-sign('keep-left',613,546,0);
-sign('keep-left',636,919,180);
+sign('speed',388,1007,90,'50');
+sign('speed',687,1004,90,'50');
+// Keep-left boards stand on the raised noses below, facing traffic that approaches each divider.
+sign('keep-left',617.3,550,180);
+sign('keep-left',632,913,0);
 // The Teine drive footage shows these yellow markers facing the approaching driver.
 for (const [label, x, z] of [['7',382,929], ['8',350,690], ['9',397,690], ['10',440,690]]) {
   sign('number',x,z,-90,label);
@@ -159,10 +161,15 @@ function structure(type, x, z, width, length, height, degrees = 0) {
 }
 // Footprints checked against aerial imagery. Roof and obstacle heights are estimates.
 structure('garage',44,180,327,69,6.5);
-structure('terminal',44,595,132,422,10,-2);
-structure('canopy',150,601,79,165,4.3,-2);
+// Both parallel the bay edge and islands 7–8, which lean 3° toward +X down the sheet.
+structure('terminal',44,595,132,422,10,3);
+structure('canopy',150,601,79,165,4.3,3);
 structure('tower',831,541,44,21,6);
 structure('obstacle',1037,458,16,7,1.1);
+// Paired luminaires on the splitter strips, the avenue islands and the lower verge; arms span the road.
+for (const [x,z] of [[420,461.4],[710,454.2],[1090,452.3],[420,1007],[720,1004],[1095,1000],[710,691],[359,696],[1140,687]]) {
+  structure('lamp',x,z,0,0,7.2,90);
+}
 
 // Hanging rods frame the outside of the crank corners, rather than spanning the lane.
 for (const [x,z,angle] of [
@@ -171,8 +178,14 @@ for (const [x,z,angle] of [
   [449,654,90],[460,670,0],[506,653,0],[518,640,90],
 ]) structure('clearance', x,z,18,2,1.85,angle);
 
+// Raised noses carry the keep-left boards at the approach ends of the two arterial dividers.
+const noses = [
+  [[617,543],[619.2,547],[619.5,561],[615.5,561],[615.2,547]],
+  [[632.2,920],[634.2,916],[633.5,902],[629.5,902],[630.2,916]],
+];
+
 // The site photographs show yellow curb tops around the exercise islands.
-for (const island of islandOutlines) {
+for (const island of [...islandOutlines, ...noses]) {
   const inner = island.every(([x,z]) => x > 244 && x < 1235 && z > 508);
   if (inner) {
     paint([...island, island[0]], 0.15, undefined, '#dbac52');
@@ -184,6 +197,6 @@ export const grounds = {
   scale,
   outer: pavementOutline.map(world),
   aprons: [[[-120,214],[215,211],[241,406],[243,431],[-118,438]].map(world)],
-  islands: islandOutlines.map(polygon => polygon.map(world)),
+  islands: [...islandOutlines, ...noses].map(polygon => polygon.map(world)),
   markings, signs, structures,
 };

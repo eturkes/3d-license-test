@@ -72,4 +72,4 @@
 
 - Runtime = static browser ES modules + vendored Three.js; launch = `./play` (Python standard library, loopback). No build or network needed to play.
 - Geometry = Course A diagram coordinates × `grounds.scale` → world metres [X,Z]; heading = radians from +X toward +Z. Routes, scene and map share that frame. A/B/C = foreign-license conversion; provisional-license sources establish landmarks only.
-- Verification → README “Verification”: `checks/browser.cjs` = UI smoke + ordered drive with all four tires on pavement; `checks/compare_sheets.py` = source-photo registration and trace overlays.
+- Verification → README “Verification”: `checks/browser.cjs` = UI smoke + ordered drive with all four tires on pavement; `checks/fixtures.mjs` (Node, also run by browser.cjs) = every post off the carriageway (≤0.75 m inside a traced edge) + every post/rod ≥1.5 m from each route; new pole-bearing fixtures → expose them via `groundFixtures` in `world.js`; `checks/compare_sheets.py` = source-photo registration and trace overlays.
